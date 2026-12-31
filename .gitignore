@@ -3,6 +3,8 @@ __pycache__/
 *.py[cod]
 .env
 data/chroma/
+data/sessions.db*
+data/documents.db*
 data/documents/*
 !data/documents/.gitkeep
 .DS_Store
