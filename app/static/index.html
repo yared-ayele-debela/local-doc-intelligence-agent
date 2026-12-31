@@ -1,0 +1,412 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>DocIntel — Local Document Intelligence Workspace</title>
+  <link rel="stylesheet" href="/static/styles.css" />
+</head>
+<body>
+  <div class="app-shell" id="appShell">
+    <!-- Left Sidebar -->
+    <aside class="sidebar" aria-label="Workspace navigation and documents">
+      <div class="sidebar-header">
+        <div class="brand">
+          <div class="brand-mark" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+              <polyline points="14 2 14 8 20 8"></polyline>
+              <line x1="8" y1="13" x2="16" y2="13"></line>
+              <line x1="8" y1="17" x2="13" y2="17"></line>
+            </svg>
+          </div>
+          <div>
+            <div class="brand-name">DocIntel</div>
+            <div class="brand-sub">Document Workspace</div>
+          </div>
+        </div>
+        <div class="header-actions">
+          <button class="icon-btn" id="themeToggleBtn" title="Toggle light/dark theme" aria-label="Toggle theme">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="16" height="16">
+              <circle cx="12" cy="12" r="4"></circle>
+              <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"></path>
+            </svg>
+          </button>
+        </div>
+      </div>
+
+      <!-- Assistant Status Strip -->
+      <div class="status-strip" id="statusStrip">
+        <span class="status-dot" id="statusDot"></span>
+        <span class="status-text" id="statusText">Connecting…</span>
+      </div>
+
+      <!-- Navigation Tabs -->
+      <nav class="nav-tabs" role="tablist" aria-label="Workspace views">
+        <button class="nav-tab active" role="tab" aria-selected="true" data-view="chat">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="15" height="15">
+            <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path>
+          </svg>
+          <span>Chat</span>
+        </button>
+        <button class="nav-tab" role="tab" aria-selected="false" data-view="workflows">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="15" height="15">
+            <rect x="3" y="3" width="7" height="7" rx="1"></rect>
+            <rect x="14" y="3" width="7" height="7" rx="1"></rect>
+            <rect x="14" y="14" width="7" height="7" rx="1"></rect>
+            <rect x="3" y="14" width="7" height="7" rx="1"></rect>
+          </svg>
+          <span>Workflows</span>
+        </button>
+        <button class="nav-tab" role="tab" aria-selected="false" data-view="search">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="15" height="15">
+            <circle cx="11" cy="11" r="8"></circle>
+            <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+          </svg>
+          <span>Search</span>
+        </button>
+      </nav>
+
+      <!-- Drag & Drop Upload Area -->
+      <div class="upload-section">
+        <div class="dropzone" id="dropzone" tabindex="0" role="button" aria-label="Upload documents by clicking or dropping files">
+          <input type="file" id="fileInput" multiple accept=".pdf,.docx,.txt,.md,.pptx,.csv,.xlsx,.html,.htm" hidden />
+          <div class="dropzone-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="20" height="20">
+              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+              <polyline points="17 8 12 3 7 8"></polyline>
+              <line x1="12" y1="3" x2="12" y2="15"></line>
+            </svg>
+          </div>
+          <div class="dropzone-copy">
+            <strong>Drop files or click to upload</strong>
+            <span>PDF, Word, Slides, Excel, CSV, HTML, Text</span>
+          </div>
+        </div>
+        <div class="upload-meta-row">
+          <input type="text" id="uploadWorkspaceInput" class="input-mini" placeholder="Workspace (default)" aria-label="Upload workspace" />
+          <input type="text" id="uploadTagsInput" class="input-mini" placeholder="Tags (a, b)" aria-label="Upload tags" />
+        </div>
+        <div class="upload-progress hidden" id="uploadProgress">
+          <div class="upload-progress-text" id="uploadProgressText">Uploading...</div>
+          <div class="progress-bar"><div class="progress-fill" id="uploadProgressFill"></div></div>
+        </div>
+      </div>
+
+      <!-- Scrollable Sidebar Lists -->
+      <div class="sidebar-scroll">
+        <!-- Sessions Section -->
+        <section class="sidebar-section">
+          <div class="section-header">
+            <span class="section-title">Chat Sessions</span>
+            <button class="btn-mini" id="newSessionBtn" title="Start a new chat session">+ New</button>
+          </div>
+          <div class="item-list" id="sessionList"></div>
+        </section>
+
+        <!-- Documents Section -->
+        <section class="sidebar-section">
+          <div class="section-header">
+            <span class="section-title">Documents</span>
+            <span class="count-pill" id="docCountPill">0</span>
+          </div>
+          <div class="item-list" id="documentList"></div>
+        </section>
+      </div>
+    </aside>
+
+    <!-- Main Center Workspace -->
+    <main class="workspace" id="workspace">
+      <!-- VIEW 1: CHAT -->
+      <section class="view-pane active" id="view-chat" aria-label="Document Q&A Chat">
+        <header class="workspace-topbar">
+          <div class="topbar-left">
+            <button class="icon-btn mobile-only" id="sidebarToggleBtn" aria-label="Toggle sidebar">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="18" height="18">
+                <line x1="3" y1="12" x2="21" y2="12"></line>
+                <line x1="3" y1="6" x2="21" y2="6"></line>
+                <line x1="3" y1="18" x2="21" y2="18"></line>
+              </svg>
+            </button>
+            <div class="session-heading">
+              <h1 id="activeSessionTitle" title="Click to rename conversation">New Chat</h1>
+              <button class="summary-badge hidden" id="rollingSummaryBtn" title="View conversation summary">
+                Summary
+              </button>
+            </div>
+          </div>
+          <div class="topbar-right">
+            <label class="scope-select-wrap" title="Filter agent retrieval by workspace">
+              <span class="scope-label">Workspace</span>
+              <select id="chatWorkspaceSelect" class="select-compact">
+                <option value="">All</option>
+              </select>
+            </label>
+            <label class="scope-select-wrap" title="Filter agent retrieval to a specific document">
+              <span class="scope-label">Doc</span>
+              <select id="chatScopeSelect" class="select-compact">
+                <option value="">All documents</option>
+              </select>
+            </label>
+            <button class="btn-secondary btn-sm" id="toggleViewerBtn" title="Toggle Side-by-Side Citation Viewer">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="14" height="14">
+                <rect x="3" y="3" width="18" height="18" rx="2"></rect>
+                <line x1="12" y1="3" x2="12" y2="21"></line>
+              </svg>
+              <span>Viewer</span>
+            </button>
+          </div>
+        </header>
+
+        <div class="chat-feed" id="chatFeed" aria-live="polite">
+          <!-- Messages or empty state injected here -->
+        </div>
+
+        <form class="composer" id="chatForm">
+          <div class="composer-box">
+            <textarea
+              id="questionInput"
+              rows="1"
+              placeholder="Ask a question across your documents… (Shift+Enter for new line)"
+              aria-label="Ask a question"
+              required
+            ></textarea>
+            <div class="composer-actions">
+              <span class="composer-hint" id="composerHint">Enter to send · Shift+Enter for new line</span>
+              <button type="button" class="btn-danger btn-sm hidden" id="stopStreamBtn">Stop</button>
+              <button type="submit" class="btn-primary" id="sendBtn">
+                <span>Ask</span>
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="15" height="15">
+                  <line x1="22" y1="2" x2="11" y2="13"></line>
+                  <polygon points="22 2 15 22 11 13 2 9 22 2"></polygon>
+                </svg>
+              </button>
+            </div>
+          </div>
+        </form>
+      </section>
+
+      <!-- VIEW 2: WORKFLOWS -->
+      <section class="view-pane" id="view-workflows" aria-label="Document Workflows">
+        <header class="workspace-topbar">
+          <div class="topbar-left">
+            <h1>Document Workflows</h1>
+            <span class="topbar-sub">Summarize, compare, or extract tables from your documents</span>
+          </div>
+          <div class="topbar-right">
+            <div class="segmented" role="tablist" aria-label="Workflow type">
+              <button class="seg-btn active" data-workflow="summarize" role="tab" aria-selected="true">Summarize</button>
+              <button class="seg-btn" data-workflow="compare" role="tab" aria-selected="false">Compare</button>
+              <button class="seg-btn" data-workflow="extract" role="tab" aria-selected="false">Extract Table</button>
+            </div>
+          </div>
+        </header>
+
+        <div class="workflow-scroll">
+          <!-- Workflow: Summarize -->
+          <div class="workflow-panel active" id="wf-summarize">
+            <form class="card form-grid" id="summarizeForm">
+              <div class="form-row">
+                <div class="field">
+                  <label for="sumDocSelect">Document</label>
+                  <select id="sumDocSelect" required></select>
+                </div>
+                <div class="field field-sm">
+                  <label for="sumMaxPages">Max Pages</label>
+                  <input type="number" id="sumMaxPages" value="10" min="1" max="20" />
+                </div>
+              </div>
+              <div class="field">
+                <label for="sumFocus">Focus Area <span class="muted">(optional)</span></label>
+                <input type="text" id="sumFocus" placeholder="e.g., Security assumptions, architecture, experimental results..." />
+              </div>
+              <div class="form-footer">
+                <button type="submit" class="btn-primary" id="runSummarizeBtn">Generate Summary</button>
+              </div>
+            </form>
+            <div id="summarizeResult" class="workflow-output"></div>
+          </div>
+
+          <!-- Workflow: Compare -->
+          <div class="workflow-panel" id="wf-compare">
+            <form class="card form-grid" id="compareForm">
+              <div class="field">
+                <label>Select 2 to 4 Documents to Compare</label>
+                <div class="checkbox-grid" id="compareDocCheckboxes"></div>
+              </div>
+              <div class="form-row">
+                <div class="field">
+                  <label for="compareTopic">Comparison Topic <span class="muted">(optional)</span></label>
+                  <input type="text" id="compareTopic" placeholder="e.g., Consensus security and validator incentives" />
+                </div>
+                <div class="field">
+                  <label for="compareCriteria">Dimensions <span class="muted">(comma-separated, optional)</span></label>
+                  <input type="text" id="compareCriteria" placeholder="e.g., Problem, Approach, Benchmarks, Limitations" />
+                </div>
+              </div>
+              <div class="form-footer">
+                <button type="submit" class="btn-primary" id="runCompareBtn">Compare Side-by-Side</button>
+              </div>
+            </form>
+            <div id="compareResult" class="workflow-output"></div>
+          </div>
+
+          <!-- Workflow: Extract -->
+          <div class="workflow-panel" id="wf-extract">
+            <form class="card form-grid" id="extractForm">
+              <div class="form-row">
+                <div class="field">
+                  <label for="extractDocSelect">Document</label>
+                  <select id="extractDocSelect" required></select>
+                </div>
+                <div class="field field-xs">
+                  <label for="extractStartPage">Start Page</label>
+                  <input type="number" id="extractStartPage" min="1" placeholder="Auto" />
+                </div>
+                <div class="field field-xs">
+                  <label for="extractEndPage">End Page</label>
+                  <input type="number" id="extractEndPage" min="1" placeholder="Auto" />
+                </div>
+              </div>
+              <div class="field">
+                <label for="extractInstruction">What should be extracted?</label>
+                <input type="text" id="extractInstruction" required placeholder="e.g., Extract all key claims, mechanisms, and their supporting assumptions" />
+                <div class="preset-chips">
+                  <button type="button" class="chip" data-extract-preset="Extract all key findings, metrics, and results with their context" data-extract-cols="Finding, Metric / Value, Context">Key Metrics</button>
+                  <button type="button" class="chip" data-extract-preset="Extract key technical terms, acronyms, and their definitions" data-extract-cols="Term, Definition, Role in Document">Glossary &amp; Terms</button>
+                  <button type="button" class="chip" data-extract-preset="Extract main claims, assumptions, and stated limitations" data-extract-cols="Claim / Assumption, Category, Evidence">Claims &amp; Assumptions</button>
+                </div>
+              </div>
+              <div class="field">
+                <label for="extractColumns">Columns <span class="muted">(comma-separated, optional)</span></label>
+                <input type="text" id="extractColumns" placeholder="Leave blank to infer columns automatically" />
+              </div>
+              <div class="form-footer">
+                <button type="submit" class="btn-primary" id="runExtractBtn">Extract Table</button>
+              </div>
+            </form>
+            <div id="extractResult" class="workflow-output"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- VIEW 3: SEARCH DOCUMENTS -->
+      <section class="view-pane" id="view-search" aria-label="Search Documents">
+        <header class="workspace-topbar">
+          <div class="topbar-left">
+            <h1>Search Documents</h1>
+            <span class="topbar-sub">Find exact phrases and relevant passages across your library</span>
+          </div>
+        </header>
+        <div class="workflow-scroll">
+          <form class="card form-grid" id="searchForm">
+            <div class="form-row">
+              <div class="field">
+                <label for="searchQueryInput">Search Query</label>
+                <input type="text" id="searchQueryInput" required placeholder="Search by phrase, topic, or question..." />
+              </div>
+              <div class="field field-xs">
+                <label for="searchTopK">Results</label>
+                <input type="number" id="searchTopK" value="8" min="1" max="30" />
+              </div>
+            </div>
+            <div class="form-row">
+              <div class="field field-sm">
+                <label for="searchWorkspaceSelect">Workspace</label>
+                <select id="searchWorkspaceSelect">
+                  <option value="">All workspaces</option>
+                </select>
+              </div>
+              <div class="field field-sm">
+                <label for="searchTagInput">Tags <span class="muted">(comma)</span></label>
+                <input type="text" id="searchTagInput" placeholder="e.g., research, draft" />
+              </div>
+              <div class="field">
+                <label for="searchDocSelect">Document</label>
+                <select id="searchDocSelect">
+                  <option value="">All documents</option>
+                </select>
+              </div>
+              <div class="field field-btn">
+                <label>&nbsp;</label>
+                <button type="submit" class="btn-primary" id="runSearchBtn">Search</button>
+              </div>
+            </div>
+          </form>
+          <div id="searchResults" class="workflow-output"></div>
+        </div>
+      </section>
+    </main>
+
+    <!-- Right Side-by-Side Citation & Document Viewer -->
+    <aside class="viewer-pane collapsed" id="viewerPane" aria-label="Side-by-Side Citation Viewer">
+      <header class="viewer-header">
+        <div class="viewer-title-wrap">
+          <span class="viewer-badge" id="viewerExtBadge">PDF</span>
+          <div class="viewer-doc-meta">
+            <div class="viewer-doc-name" id="viewerDocName">No document selected</div>
+            <div class="viewer-page-info" id="viewerPageInfo">Click any citation or document to inspect</div>
+          </div>
+        </div>
+        <button class="icon-btn" id="closeViewerBtn" title="Close viewer" aria-label="Close viewer">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="16" height="16">
+            <line x1="18" y1="6" x2="6" y2="18"></line>
+            <line x1="6" y1="6" x2="18" y2="18"></line>
+          </svg>
+        </button>
+      </header>
+
+      <div class="viewer-toolbar">
+        <div class="page-stepper">
+          <button class="btn-secondary btn-xs" id="viewerPrevBtn" disabled>Prev</button>
+          <label class="page-jump">
+            <span>p.</span>
+            <input type="number" id="viewerPageInput" min="1" value="1" aria-label="Page number" />
+            <span id="viewerTotalPages">/ 1</span>
+          </label>
+          <button class="btn-secondary btn-xs" id="viewerNextBtn" disabled>Next</button>
+        </div>
+        <div class="segmented segmented-sm">
+          <button class="seg-btn active" id="viewerModePdfBtn" data-vmode="pdf">PDF</button>
+          <button class="seg-btn" id="viewerModeTextBtn" data-vmode="text">Text</button>
+        </div>
+      </div>
+
+      <!-- Cited Evidence Banner -->
+      <div class="citation-banner hidden" id="viewerCitationBanner">
+        <div class="citation-banner-head">
+          <span class="verify-pill" id="viewerVerifyPill">Verified</span>
+          <span class="muted" id="viewerScoreMeta"></span>
+        </div>
+        <p class="citation-snippet-text" id="viewerSnippetText"></p>
+      </div>
+
+      <div class="viewer-body" id="viewerBody">
+        <div class="viewer-empty">
+          <p>Select a document from the sidebar or click any inline <code>[filename, p. N]</code> citation to jump straight to that page.</p>
+        </div>
+      </div>
+    </aside>
+  </div>
+
+  <!-- Conversation Summary Dialog -->
+  <dialog id="summaryDialog" class="modal-dialog">
+    <div class="modal-header">
+      <h2>Conversation Summary</h2>
+      <button class="icon-btn" id="closeSummaryDialogBtn" aria-label="Close">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="16" height="16">
+          <line x1="18" y1="6" x2="6" y2="18"></line>
+          <line x1="6" y1="6" x2="18" y2="18"></line>
+        </svg>
+      </button>
+    </div>
+    <p class="muted modal-desc">Earlier messages in this conversation were summarized automatically so you can continue seamlessly.</p>
+    <div class="modal-body" id="summaryDialogBody"></div>
+  </dialog>
+
+  <!-- Toast Stack -->
+  <div class="toast-stack" id="toastStack" aria-live="polite"></div>
+
+  <script src="/static/app.js"></script>
+</body>
+</html>
